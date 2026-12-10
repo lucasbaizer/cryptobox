@@ -671,8 +671,8 @@ function Spinner() {
 function FamilyPicker({ family, onChange, allowRsa = true }: { family: Family; onChange: (f: Family) => void; allowRsa?: boolean }) {
   const items: [Family, string][] = [
     ["rsa", "RSA"],
-    ["ec", "SECG curve"],
-    ["okp", "Ed / X"],
+    ["ec", "SECG"],
+    ["okp", "CFRG"],
     ["mldsa", "ML-DSA"],
     ["mlkem", "ML-KEM"],
   ];
