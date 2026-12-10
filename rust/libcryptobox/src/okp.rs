@@ -207,7 +207,7 @@ fn xmul(u: &BigUint, k: &BigUint, bits: i32, a24: u32, f: &PrimeField) -> Result
     Ok(f.mul(&x2, &f.inv(&z2)?))
 }
 
-pub fn x25519_public(seed: &[u8]) -> Result<Vec<u8>, JsError> {
+fn clamp_x25519(seed: &[u8]) -> Result<Vec<u8>, JsError> {
     if seed.len() != 32 {
         return Err(JsError::new("X25519 private keys are 32 bytes."));
     }
@@ -215,6 +215,21 @@ pub fn x25519_public(seed: &[u8]) -> Result<Vec<u8>, JsError> {
     scalar[0] &= 248;
     scalar[31] &= 127;
     scalar[31] |= 64;
+    Ok(scalar)
+}
+
+fn clamp_x448(seed: &[u8]) -> Result<Vec<u8>, JsError> {
+    if seed.len() != 56 {
+        return Err(JsError::new("X448 private keys are 56 bytes."));
+    }
+    let mut scalar = seed.to_vec();
+    scalar[0] &= 252;
+    scalar[55] |= 128;
+    Ok(scalar)
+}
+
+pub fn x25519_public(seed: &[u8]) -> Result<Vec<u8>, JsError> {
+    let scalar = clamp_x25519(seed)?;
     let f = PrimeField { p: ed25519_p() };
     let u = xmul(
         &BigUint::from(9u32),
@@ -227,12 +242,7 @@ pub fn x25519_public(seed: &[u8]) -> Result<Vec<u8>, JsError> {
 }
 
 pub fn x448_public(seed: &[u8]) -> Result<Vec<u8>, JsError> {
-    if seed.len() != 56 {
-        return Err(JsError::new("X448 private keys are 56 bytes."));
-    }
-    let mut scalar = seed.to_vec();
-    scalar[0] &= 252;
-    scalar[55] |= 128;
+    let scalar = clamp_x448(seed)?;
     let f = PrimeField { p: ed448_p() };
     let u = xmul(
         &BigUint::from(5u32),
@@ -242,4 +252,46 @@ pub fn x448_public(seed: &[u8]) -> Result<Vec<u8>, JsError> {
         &f,
     )?;
     Ok(le_bytes(&u, 56))
+}
+
+pub fn x25519(seed: &[u8], peer: &[u8]) -> Result<Vec<u8>, JsError> {
+    if peer.len() != 32 {
+        return Err(JsError::new("X25519 public keys are 32 bytes."));
+    }
+    let scalar = clamp_x25519(seed)?;
+    let mut u = peer.to_vec();
+    u[31] &= 127;
+    let f = PrimeField { p: ed25519_p() };
+    let out = xmul(
+        &BigUint::from_bytes_le(&u),
+        &BigUint::from_bytes_le(&scalar),
+        255,
+        121665,
+        &f,
+    )?;
+    let bytes = le_bytes(&out, 32);
+    if bytes.iter().all(|byte| *byte == 0) {
+        return Err(JsError::new("X25519 shared secret is all zeros."));
+    }
+    Ok(bytes)
+}
+
+pub fn x448(seed: &[u8], peer: &[u8]) -> Result<Vec<u8>, JsError> {
+    if peer.len() != 56 {
+        return Err(JsError::new("X448 public keys are 56 bytes."));
+    }
+    let scalar = clamp_x448(seed)?;
+    let f = PrimeField { p: ed448_p() };
+    let out = xmul(
+        &BigUint::from_bytes_le(peer),
+        &BigUint::from_bytes_le(&scalar),
+        448,
+        39081,
+        &f,
+    )?;
+    let bytes = le_bytes(&out, 56);
+    if bytes.iter().all(|byte| *byte == 0) {
+        return Err(JsError::new("X448 shared secret is all zeros."));
+    }
+    Ok(bytes)
 }

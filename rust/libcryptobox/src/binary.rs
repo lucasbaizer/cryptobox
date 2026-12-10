@@ -525,3 +525,29 @@ pub fn ecdsa_sign(
     let (x, _) = point.to_affine(&f)?;
     crate::ecdsa::signature_scalars(&n, &x, &d, &k, hash)
 }
+
+/// SEC1 ECDH without the cofactor. Returns the fixed-width big-endian x coordinate of `d * Q`.
+pub fn ecdh(
+    poly: &[u8],
+    a: &[u8],
+    b: &[u8],
+    order: &[u8],
+    public_key: &[u8],
+    scalar: &[u8],
+) -> Result<Vec<u8>, JsError> {
+    let n = BigUint::from_bytes_be(order);
+    let d = BigUint::from_bytes_be(scalar);
+    if d.bits() == 0 || &d >= &n {
+        return Err(JsError::new("EC scalar is outside 1..n-1."));
+    }
+    let f = BinaryField::new(BigUint::from_bytes_be(poly))?;
+    let a_fe = f.reduce(BigUint::from_bytes_be(a));
+    let b_fe = f.reduce(BigUint::from_bytes_be(b));
+    let (qx, qy) = decode(poly, a, b, public_key)?;
+    let point = LdPoint::affine(qx, qy).scale(d, &f, &a_fe, &b_fe);
+    if point.is_inf() {
+        return Err(JsError::new("ECDH produced the point at infinity."));
+    }
+    let (x, _) = point.to_affine(&f)?;
+    f.fe_bytes(&x)
+}

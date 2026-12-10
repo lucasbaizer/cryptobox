@@ -360,3 +360,39 @@ pub fn ecdsa_sign(
     let (x, _) = point.to_affine(&f)?;
     crate::ecdsa::signature_scalars(&n, &x, &d, &k, hash)
 }
+
+/// SEC1 ECDH without the cofactor. Returns the fixed-width big-endian x coordinate of `d * Q`.
+pub fn ecdh(
+    modulus: &[u8],
+    a: &[u8],
+    b: &[u8],
+    order: &[u8],
+    public_key: &[u8],
+    scalar: &[u8],
+) -> Result<Vec<u8>, JsError> {
+    let n = BigUint::from_bytes_be(order);
+    let d = BigUint::from_bytes_be(scalar);
+    if d.bits() == 0 || &d >= &n {
+        return Err(JsError::new("EC scalar is outside 1..n-1."));
+    }
+    let (qx, qy) = decode(modulus, a, b, public_key)?;
+    let f = PrimeField::new(BigUint::from_bytes_be(modulus))?;
+    let a_fe = f.red(&BigUint::from_bytes_be(a));
+    let point = Jac::affine(f.red(&qx), f.red(&qy)).scale(d, &f, &a_fe);
+    if point.is_inf() {
+        return Err(JsError::new("ECDH produced the point at infinity."));
+    }
+    let (x, _) = point.to_affine(&f)?;
+    let width = ((f.p.bits() as usize) + 7) / 8;
+    be_fixed(&x, width)
+}
+
+fn be_fixed(n: &BigUint, len: usize) -> Result<Vec<u8>, JsError> {
+    let raw = n.to_bytes_be();
+    if raw.len() > len {
+        return Err(JsError::new("Field element does not fit in the field."));
+    }
+    let mut out = vec![0u8; len];
+    out[len - raw.len()..].copy_from_slice(&raw);
+    Ok(out)
+}

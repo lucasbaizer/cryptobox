@@ -16,9 +16,9 @@ import {
 import type { Analysis, AnalysisField } from "./crypto/analyze";
 import { bytesToHex, hexToBytes } from "./crypto/bytes";
 import { HASHES, type HashAlg } from "./crypto/verify";
-import { analyzeOffThread, generateKeyOffThread, parseKeyOffThread, parseRawKeyOffThread, signMlDsaOffThread, signOffThread, verifyMlDsaOffThread, verifyOffThread } from "./crypto/worker-client";
+import { analyzeOffThread, ecdhOffThread, generateKeyOffThread, parseKeyOffThread, parseRawKeyOffThread, signMlDsaOffThread, signOffThread, verifyMlDsaOffThread, verifyOffThread } from "./crypto/worker-client";
 
-type Tab = "generate" | "convert" | "analyze" | "verify";
+type Tab = "generate" | "convert" | "analyze" | "verify" | "exchange";
 type Family = GenRequest["family"];
 type EcdsaMode = "sign" | "verify";
 type SigAlg = "ecdsa" | "mldsa";
@@ -47,7 +47,7 @@ export default function App() {
   const [rawRole, setRawRole] = useState<RawSpec["role"] | "seed" | "expanded">("private");
   const [key, setKey] = useState<KeyMaterial | null>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<"generate" | "read" | "analyze" | "verify" | "sign" | null>(null);
+  const [busy, setBusy] = useState<"generate" | "read" | "analyze" | "verify" | "sign" | "exchange" | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [ecdsaMode, setEcdsaMode] = useState<EcdsaMode>("verify");
   const [sigAlg, setSigAlg] = useState<SigAlg>("ecdsa");
@@ -59,6 +59,9 @@ export default function App() {
   const [verifyFile, setVerifyFile] = useState<{ name: string; bytes: Uint8Array } | null>(null);
   const [verifyHash, setVerifyHash] = useState<HashAlg>("SHA-256");
   const [report, setReport] = useState<Report | null>(null);
+  const [exchangePrivate, setExchangePrivate] = useState("");
+  const [exchangePeer, setExchangePeer] = useState("");
+  const [exchange, setExchange] = useState<Report | null>(null);
   const [copied, setCopied] = useState("");
   const [theme, setTheme] = useState<"light" | "dark">(() =>
     document.documentElement.dataset.theme === "dark" ? "dark" : "light",
@@ -189,6 +192,20 @@ export default function App() {
     }
   }
 
+  async function onExchange() {
+    if (busy) return;
+    setBusy("exchange");
+    setError("");
+    try {
+      setExchange(await ecdhOffThread(exchangePrivate, exchangePeer));
+    } catch (err) {
+      setExchange(null);
+      setError(err instanceof Error ? err.message : "Could not compute that shared secret.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function onConvert() {
     if (busy) return;
     setBusy("read");
@@ -255,6 +272,7 @@ export default function App() {
             ["convert", "Convert"],
             ["analyze", "Analyze"],
             ["verify", "Signatures"],
+            ["exchange", "Exchange"],
           ] as const
         ).map(([id, label]) => (
           <button key={id} className={tab === id ? "tab on" : "tab"} onClick={() => { setTab(id); setError(""); }}>
@@ -396,6 +414,34 @@ export default function App() {
                     : "ECDSA over a SECG curve. The signature is a DER sequence of r and s, or raw r||s. Cryptobox hashes the message bytes. It does not decrypt or upload anything.")}
               </p>
             </>
+          ) : tab === "exchange" ? (
+            <>
+              <label className="stack">Private key
+                <textarea
+                  className="compact"
+                  value={exchangePrivate}
+                  spellCheck={false}
+                  onChange={(e) => setExchangePrivate(e.target.value)}
+                  placeholder="EC, X25519, or X448 private key: PEM, DER, JWK, or OpenSSH"
+                />
+              </label>
+              <label>Peer public key
+                <textarea
+                  className="compact"
+                  value={exchangePeer}
+                  spellCheck={false}
+                  onChange={(e) => setExchangePeer(e.target.value)}
+                  placeholder="Peer public key on the same curve or algorithm"
+                />
+              </label>
+              <button className="go" disabled={busy !== null} aria-busy={busy === "exchange"} onClick={() => void onExchange()}>
+                {busy === "exchange" ? <><Spinner /> Computing…</> : "Compute shared secret"}
+              </button>
+              <p className="hint">
+                ECDH over every SECG curve, plus X25519 and X448. The shared secret is the raw x coordinate, or the X25519 or X448 output.
+                A private key in the peer box uses that key's public key. Nothing is uploaded.
+              </p>
+            </>
           ) : tab === "analyze" ? (
             <>
               <label className="stack">Object
@@ -514,7 +560,7 @@ export default function App() {
         <section className="panel out">
           {busy && (
             <p className="status" role="status">
-              <Spinner /> {busy === "generate" ? "Generating key…" : busy === "analyze" ? "Analyzing…" : busy === "sign" ? "Signing signature…" : busy === "verify" ? "Verifying signature…" : "Reading key…"}
+              <Spinner /> {busy === "generate" ? "Generating key…" : busy === "analyze" ? "Analyzing…" : busy === "sign" ? "Signing signature…" : busy === "verify" ? "Verifying signature…" : busy === "exchange" ? "Computing shared secret…" : "Reading key…"}
             </p>
           )}
           {tab === "analyze" ? (
@@ -527,12 +573,14 @@ export default function App() {
               empty={ecdsaMode === "sign" ? "The signature appears here." : "The verdict appears here."}
               tone={report && "valid" in report ? (report.valid ? "ok" : "bad") : undefined}
             />
+          ) : tab === "exchange" ? (
+            <ReportView report={exchange} copied={copied} onCopy={copy} empty="The shared secret appears here." />
           ) : key ? (
             <p className="summary">{tab === "convert" && !key.publicOnly && targetIsPublic(targetFormat) ? `Public key from ${describeKey(key)}` : describeKey(key)}</p>
           ) : (
             <p className="summary muted">Output appears here.</p>
           )}
-          {tab !== "analyze" && tab !== "verify" && outputs.map((item) => (
+          {(tab === "generate" || tab === "convert") && outputs.map((item) => (
             <article key={item.title + item.format} className="block">
               <header>
                 <h2>{item.title}</h2>
@@ -545,7 +593,7 @@ export default function App() {
               <pre>{item.text}</pre>
             </article>
           ))}
-          {tab !== "analyze" && tab !== "verify" && key && outputs.length === 0 && <p className="hint">This encoding does not apply to the current key. Choose another format.</p>}
+          {(tab === "generate" || tab === "convert") && key && outputs.length === 0 && <p className="hint">This encoding does not apply to the current key. Choose another format.</p>}
         </section>
       </div>
     </div>
@@ -573,9 +621,9 @@ function ReportView({
         <article key={field.label} className="block">
           <header>
             <h2>{field.label}</h2>
-            <button onClick={() => void onCopy(field.value, field.label)}>
+            {field.mono && <button onClick={() => void onCopy(field.value, field.label)}>
               {copied === field.label ? "Copied" : "Copy"}
-            </button>
+            </button>}
           </header>
           {field.mono ? <pre>{field.value}</pre> : <p className="fact">{field.value}</p>}
         </article>

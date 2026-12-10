@@ -1,5 +1,6 @@
 import type { Analysis } from "./analyze";
 import type { GenRequest, KeyMaterial, RawSpec } from "./keys";
+import type { Exchange } from "./exchange";
 import type { HashAlg, NonceMode, SignatureResult, Verification } from "./verify";
 
 type WorkerRequest =
@@ -10,7 +11,8 @@ type WorkerRequest =
   | { id: number; op: "verify"; keyText: string; signatureText: string; message: Uint8Array; hash: HashAlg }
   | { id: number; op: "sign"; keyText: string; message: Uint8Array; hash: HashAlg; nonce: NonceMode }
   | { id: number; op: "verifyMlDsa"; keyText: string; signatureText: string; message: Uint8Array }
-  | { id: number; op: "signMlDsa"; keyText: string; message: Uint8Array };
+  | { id: number; op: "signMlDsa"; keyText: string; message: Uint8Array }
+  | { id: number; op: "ecdh"; privateText: string; peerText: string };
 
 type Response = {
   id: number;
@@ -18,6 +20,7 @@ type Response = {
   analysis?: Analysis;
   verification?: Verification;
   signature?: SignatureResult;
+  exchange?: Exchange;
   error?: string;
 };
 
@@ -111,4 +114,10 @@ export async function signMlDsaOffThread(keyText: string, message: Uint8Array): 
   const response = await call({ id: ++nextId, op: "signMlDsa", keyText, message });
   if (!response.signature) throw new Error("Key operation failed.");
   return response.signature;
+}
+
+export async function ecdhOffThread(privateText: string, peerText: string): Promise<Exchange> {
+  const response = await call({ id: ++nextId, op: "ecdh", privateText, peerText });
+  if (!response.exchange) throw new Error("Key operation failed.");
+  return response.exchange;
 }

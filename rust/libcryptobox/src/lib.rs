@@ -282,3 +282,41 @@ pub fn ed448_public_key(seed: &[u8]) -> Result<Vec<u8>, JsError> {
 pub fn x448_public_key(seed: &[u8]) -> Result<Vec<u8>, JsError> {
     okp::x448_public(seed)
 }
+
+/// ECDH on a prime-field curve. Returns the fixed-width x coordinate of `scalar * public_key`.
+#[wasm_bindgen]
+pub fn prime_ecdh(
+    modulus: &[u8],
+    a: &[u8],
+    b: &[u8],
+    order: &[u8],
+    public_key: &[u8],
+    scalar: &[u8],
+) -> Result<Vec<u8>, JsError> {
+    prime::ecdh(modulus, a, b, order, public_key, scalar)
+}
+
+/// ECDH on a binary curve. Returns the fixed-width x coordinate of `scalar * public_key`.
+#[wasm_bindgen]
+pub fn binary_ecdh(
+    poly: &[u8],
+    a: &[u8],
+    b: &[u8],
+    order: &[u8],
+    public_key: &[u8],
+    scalar: &[u8],
+) -> Result<Vec<u8>, JsError> {
+    binary::ecdh(poly, a, b, order, public_key, scalar)
+}
+
+/// X25519 Diffie-Hellman. `scalar` is the 32-byte private key and `peer` is the 32-byte public key.
+#[wasm_bindgen]
+pub fn x25519(scalar: &[u8], peer: &[u8]) -> Result<Vec<u8>, JsError> {
+    okp::x25519(scalar, peer)
+}
+
+/// X448 Diffie-Hellman. `scalar` is the 56-byte private key and `peer` is the 56-byte public key.
+#[wasm_bindgen]
+pub fn x448(scalar: &[u8], peer: &[u8]) -> Result<Vec<u8>, JsError> {
+    okp::x448(scalar, peer)
+}

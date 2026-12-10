@@ -1,5 +1,6 @@
 import type { Analysis } from "./analyze";
 import type { GenRequest, KeyMaterial, RawSpec } from "./keys";
+import type { Exchange } from "./exchange";
 import type { HashAlg, NonceMode, SignatureResult, Verification } from "./verify";
 
 type WorkerRequest =
@@ -10,7 +11,8 @@ type WorkerRequest =
   | { id: number; op: "verify"; keyText: string; signatureText: string; message: Uint8Array; hash: HashAlg }
   | { id: number; op: "sign"; keyText: string; message: Uint8Array; hash: HashAlg; nonce: NonceMode }
   | { id: number; op: "verifyMlDsa"; keyText: string; signatureText: string; message: Uint8Array }
-  | { id: number; op: "signMlDsa"; keyText: string; message: Uint8Array };
+  | { id: number; op: "signMlDsa"; keyText: string; message: Uint8Array }
+  | { id: number; op: "ecdh"; privateText: string; peerText: string };
 
 type Response = {
   id: number;
@@ -18,6 +20,7 @@ type Response = {
   analysis?: Analysis;
   verification?: Verification;
   signature?: SignatureResult;
+  exchange?: Exchange;
   error?: string;
 };
 
@@ -38,7 +41,7 @@ scope.onmessage = (event) => {
   );
 };
 
-async function run(message: WorkerRequest): Promise<{ key?: KeyMaterial; analysis?: Analysis; verification?: Verification; signature?: SignatureResult }> {
+async function run(message: WorkerRequest): Promise<{ key?: KeyMaterial; analysis?: Analysis; verification?: Verification; signature?: SignatureResult; exchange?: Exchange }> {
   // Load the curve code after the worker is listening. A static import pulls in
   // the wasm module's top-level await, and Vite's dev worker never finishes
   // evaluating that graph, so generation would spin forever.
@@ -68,6 +71,10 @@ async function run(message: WorkerRequest): Promise<{ key?: KeyMaterial; analysi
       verification: verifyMlDsa(message.keyText, message.signatureText, message.message),
     };
   }
-  const { signMlDsa } = await import("./verify");
-  return { signature: signMlDsa(message.keyText, message.message) };
+  if (message.op === "signMlDsa") {
+    const { signMlDsa } = await import("./verify");
+    return { signature: signMlDsa(message.keyText, message.message) };
+  }
+  const { deriveSharedSecret } = await import("./exchange");
+  return { exchange: deriveSharedSecret(message.privateText, message.peerText) };
 }
