@@ -1,0 +1,14 @@
+[package]
+name = "libcryptobox"
+version = "0.1.0"
+edition = "2021"
+description = "Cryptobox elliptic-curve arithmetic"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+num-bigint = "0.4"
+sha2 = "0.10"
+sha3 = "0.10"
+wasm-bindgen = "0.2"

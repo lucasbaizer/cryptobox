@@ -1,0 +1,31 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const __wbg_affinepoint_free: (a: number, b: number) => void;
+export const __wbg_ecdsasignature_free: (a: number, b: number) => void;
+export const affinepoint_x: (a: number) => [number, number];
+export const affinepoint_y: (a: number) => [number, number];
+export const binary_decode: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number];
+export const binary_ecdsa_sign: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => [number, number, number];
+export const binary_ecdsa_verify: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number, s: number, t: number, u: number, v: number) => [number, number, number];
+export const binary_encode: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+export const binary_multiply_g: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => [number, number, number];
+export const binary_on_curve: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number];
+export const ecdsasignature_r: (a: number) => [number, number];
+export const ecdsasignature_s: (a: number) => [number, number];
+export const ed25519_public_key: (a: number, b: number) => [number, number, number, number];
+export const ed448_public_key: (a: number, b: number) => [number, number, number, number];
+export const prime_decode: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number];
+export const prime_decompress: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number];
+export const prime_ecdsa_sign: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number) => [number, number, number];
+export const prime_ecdsa_verify: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number, s: number, t: number, u: number, v: number) => [number, number, number];
+export const prime_encode: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+export const prime_multiply_g: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number, number];
+export const prime_on_curve: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number];
+export const x25519_public_key: (a: number, b: number) => [number, number, number, number];
+export const x448_public_key: (a: number, b: number) => [number, number, number, number];
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __wbindgen_free: (a: number, b: number, c: number) => void;
+export const __wbindgen_malloc: (a: number, b: number) => number;
+export const __externref_table_dealloc: (a: number) => void;
+export const __wbindgen_start: () => void;
