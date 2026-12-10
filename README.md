@@ -1,10 +1,10 @@
 # Cryptobox
 
-Cryptobox is a collection of cryptography utilities that run locally in the browser. It supports key generation, converting between key kinds, formats, and encodings, signature generation and verification, and key exchange. RSA, ECDSA/ECDH with all NIST and SECG curves, Ed25519, Ed448, X25519, X448, ML-DSA, and ML-KEM.
+Cryptobox is a collection of cryptography utilities that run locally in the browser. It supports key generation, converting between key kinds, formats, and encodings, signature generation and verification, and key exchange. RSA, ECDSA/ECDH with all NIST and SECG curves, Ed25519, Ed448, X25519, X448, ML-DSA, and ML-KEM are all supported.
 
 The bulk of the cryptography is offloaded to a Rust/WebAssembly library to make it fast.
 
-You can try it out yourself at [lucasbaizer.github.io/cryptobox].
+You can try it out yourself at [lucasbaizer.github.io/cryptobox](https://lucasbaizer.github.io/cryptobox).
 
 ## Acknowledgements
 
